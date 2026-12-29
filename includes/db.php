@@ -21,6 +21,7 @@ function tes_create_tables() {
         department VARCHAR(100),
         designation VARCHAR(100) NULL,
         phase VARCHAR(100) NULL,
+        batch_name VARCHAR(100) NULL,
         class_name VARCHAR(100) NULL,
         `group` VARCHAR(100) NULL,
         username VARCHAR(50) NULL UNIQUE,

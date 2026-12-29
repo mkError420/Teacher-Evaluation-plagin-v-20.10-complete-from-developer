@@ -4,53 +4,59 @@ if (!defined('ABSPATH')) exit;
 /**
  * Standard 4 Phases for every batch
  */
-function tes_get_standard_phases() {
-    return ['Phase-I', 'Phase-II', 'Phase-III', 'Phase-IV'];
+if (!function_exists('tes_get_standard_phases')) {
+    function tes_get_standard_phases() {
+        return ['Phase-I', 'Phase-II', 'Phase-III', 'Phase-IV'];
+    }
 }
 
 /**
  * Normalize a student's phase string to one of the 4 standard phases when possible.
  * Returns the original trimmed value if custom, or 'Unassigned' if empty.
  */
-function tes_normalize_student_phase($phase) {
-    $raw = trim((string) $phase);
-    if ($raw === '') {
-        return 'Unassigned';
+if (!function_exists('tes_normalize_student_phase')) {
+    function tes_normalize_student_phase($phase) {
+        $raw = trim((string) $phase);
+        if ($raw === '') {
+            return 'Unassigned';
+        }
+
+        $compact = strtolower(preg_replace('/[\s\-_]+/', '', $raw));
+        $map = [
+            'phasei'   => 'Phase-I',
+            'phase1'   => 'Phase-I',
+            '1'        => 'Phase-I',
+            'i'        => 'Phase-I',
+            'phaseii'  => 'Phase-II',
+            'phase2'   => 'Phase-II',
+            '2'        => 'Phase-II',
+            'ii'       => 'Phase-II',
+            'phaseiii' => 'Phase-III',
+            'phase3'   => 'Phase-III',
+            '3'        => 'Phase-III',
+            'iii'      => 'Phase-III',
+            'phaseiv'  => 'Phase-IV',
+            'phase4'   => 'Phase-IV',
+            '4'        => 'Phase-IV',
+            'iv'       => 'Phase-IV',
+        ];
+
+        return isset($map[$compact]) ? $map[$compact] : $raw;
     }
-
-    $compact = strtolower(preg_replace('/[\s\-_]+/', '', $raw));
-    $map = [
-        'phasei'   => 'Phase-I',
-        'phase1'   => 'Phase-I',
-        '1'        => 'Phase-I',
-        'i'        => 'Phase-I',
-        'phaseii'  => 'Phase-II',
-        'phase2'   => 'Phase-II',
-        '2'        => 'Phase-II',
-        'ii'       => 'Phase-II',
-        'phaseiii' => 'Phase-III',
-        'phase3'   => 'Phase-III',
-        '3'        => 'Phase-III',
-        'iii'      => 'Phase-III',
-        'phaseiv'  => 'Phase-IV',
-        'phase4'   => 'Phase-IV',
-        '4'        => 'Phase-IV',
-        'iv'       => 'Phase-IV',
-    ];
-
-    return isset($map[$compact]) ? $map[$compact] : $raw;
 }
 
 /**
  * Helper to get CSS color theme for a phase
  */
-function tes_get_phase_slug($phase_label) {
-    switch ($phase_label) {
-        case 'Phase-I':   return 'phase-1';
-        case 'Phase-II':  return 'phase-2';
-        case 'Phase-III': return 'phase-3';
-        case 'Phase-IV':  return 'phase-4';
-        default:          return 'phase-other';
+if (!function_exists('tes_get_phase_slug')) {
+    function tes_get_phase_slug($phase_label) {
+        switch ($phase_label) {
+            case 'Phase-I':   return 'phase-1';
+            case 'Phase-II':  return 'phase-2';
+            case 'Phase-III': return 'phase-3';
+            case 'Phase-IV':  return 'phase-4';
+            default:          return 'phase-other';
+        }
     }
 }
 

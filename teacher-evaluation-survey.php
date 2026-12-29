@@ -74,6 +74,9 @@ add_action('wp_ajax_tes_shift_student_phase', 'tes_shift_student_phase');
 // AJAX: Import Teachers
 add_action('wp_ajax_tes_import_teachers', 'tes_import_teachers');
 
+// AJAX: Shift Teacher(s) Between Phases
+add_action('wp_ajax_tes_shift_teacher_phase', 'tes_shift_teacher_phase');
+
 // AJAX: Student Search Autocomplete
 add_action('wp_ajax_tes_student_search_autocomplete', 'tes_student_search_autocomplete');
 
@@ -116,7 +119,7 @@ function tes_update_db_schema() {
 
     $teachers_table = $wpdb->prefix . 'tes_teachers';
     if ($wpdb->get_var("SHOW TABLES LIKE '$teachers_table'")) {
-        $teacher_cols = ['teacher_id_number', 'phase', 'class_name', 'designation', 'group'];
+        $teacher_cols = ['teacher_id_number', 'phase', 'batch_name', 'class_name', 'designation', 'group'];
         foreach ($teacher_cols as $col) {
             if (empty($wpdb->get_results("SHOW COLUMNS FROM $teachers_table LIKE '$col'"))) {
                 $wpdb->query("ALTER TABLE $teachers_table ADD COLUMN `$col` VARCHAR(100) NULL");
@@ -848,6 +851,62 @@ function tes_shift_student_phase() {
     ]);
 }
 
+function tes_shift_teacher_phase() {
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Unauthorized request.');
+    }
+
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'tes_shift_teacher_phase')) {
+        wp_send_json_error('Security check failed. Please reload the page and try again.');
+    }
+
+    $target_phase = isset($_POST['target_phase']) ? sanitize_text_field(wp_unslash($_POST['target_phase'])) : '';
+    if (empty($target_phase)) {
+        wp_send_json_error('Please select a target phase.');
+    }
+
+    $raw_ids = [];
+    if (!empty($_POST['teacher_ids']) && is_array($_POST['teacher_ids'])) {
+        $raw_ids = $_POST['teacher_ids'];
+    } elseif (!empty($_POST['teacher_id'])) {
+        $raw_ids = [$_POST['teacher_id']];
+    }
+
+    $ids = array_values(array_filter(array_map('intval', $raw_ids), function($id) {
+        return $id > 0;
+    }));
+
+    if (empty($ids)) {
+        wp_send_json_error('No valid teachers selected.');
+    }
+
+    global $wpdb;
+    $teachers_table = $wpdb->prefix . 'tes_teachers';
+    $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+    $query_args = array_merge([$target_phase], $ids);
+
+    $updated = $wpdb->query(
+        $wpdb->prepare(
+            "UPDATE $teachers_table SET phase = %s WHERE id IN ($placeholders)",
+            ...$query_args
+        )
+    );
+
+    if ($updated === false) {
+        wp_send_json_error('Database error: ' . $wpdb->last_error);
+    }
+
+    $count = count($ids);
+    wp_send_json_success([
+        'message'      => $count === 1
+            ? "Teacher shifted to $target_phase successfully."
+            : "$count teachers shifted to $target_phase successfully.",
+        'teacher_ids'  => $ids,
+        'target_phase' => $target_phase,
+        'count'        => $count,
+    ]);
+}
+
 function tes_import_teachers() {
     if (!current_user_can('manage_options')) {
         wp_send_json_error('Unauthorized');
@@ -891,6 +950,8 @@ function tes_import_teachers() {
         'teacher_id' => 'teacher_id_number',
         'teacher_id_number' => 'teacher_id_number',
         'phase' => 'phase',
+        'batch' => 'batch_name',
+        'batch_name' => 'batch_name',
         'class' => 'class_name',
         'class_name' => 'class_name',
         'group' => 'group',
@@ -911,7 +972,7 @@ function tes_import_teachers() {
     }
 
     if (empty($col_indexes)) {
-        wp_send_json_error('No valid columns found. Allowed headers: Name, Department, Teacher ID, Phase, Class, Group, Username, Password.');
+        wp_send_json_error('No valid columns found. Allowed headers: Name, Department, Teacher ID, Batch, Phase, Class, Group, Username, Password.');
     }
 
     $import_department = isset($_POST['import_department']) ? sanitize_text_field($_POST['import_department']) : '';
