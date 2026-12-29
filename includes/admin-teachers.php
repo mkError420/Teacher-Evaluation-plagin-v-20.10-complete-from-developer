@@ -732,6 +732,9 @@ function tes_teachers_page() {
                     <button type="button" class="tes-seg-btn" data-view="table">
                         <span class="dashicons dashicons-list-view"></span> All Teachers Table
                     </button>
+                    <button type="button" class="tes-seg-btn" data-view="archive">
+                        <span class="dashicons dashicons-archive"></span> Archive (<span class="tes-archive-tab-count">0</span>)
+                    </button>
                 </div>
                 <div class="tes-accordion-controls" id="tes-batch-global-controls">
                     <button type="button" class="button button-small" id="tes-expand-all">Expand All</button>
@@ -759,16 +762,29 @@ function tes_teachers_page() {
                     }
 
                     $is_expanded = ($has_active_filter || $total_batches_count === 1);
+                    $is_batch_archived = function_exists('tes_is_batch_archived') ? tes_is_batch_archived($batch_label) : false;
+                    $has_p4_items = !empty($batch['phases']['Phase-IV']);
+                    $arch_meta = ($is_batch_archived && function_exists('tes_get_archived_batch_meta')) ? tes_get_archived_batch_meta($batch_label) : [];
+                    $arch_date_str = !empty($arch_meta['archived_at']) ? date('M j, Y', strtotime($arch_meta['archived_at'])) : '';
                 ?>
-                    <div class="tes-batch-card <?php echo $is_expanded ? 'is-open' : ''; ?>"
+                    <div class="tes-batch-card <?php echo $is_expanded ? 'is-open' : ''; ?> <?php echo $is_batch_archived ? 'is-archived' : ''; ?>"
                          data-batch-key="<?php echo esc_attr($batch_key); ?>"
-                         data-batch-name="<?php echo esc_attr($batch_label); ?>">
+                         data-batch-name="<?php echo esc_attr($batch_label); ?>"
+                         data-archived="<?php echo $is_batch_archived ? '1' : '0'; ?>"
+                         style="<?php echo $is_batch_archived ? 'display:none;' : ''; ?>">
 
                         <div class="tes-batch-header" role="button" tabindex="0" aria-expanded="<?php echo $is_expanded ? 'true' : 'false'; ?>">
                             <div class="tes-batch-title-group">
-                                <span class="tes-batch-icon"><span class="dashicons dashicons-businessperson"></span></span>
+                                <span class="tes-batch-icon"><span class="dashicons <?php echo $is_batch_archived ? 'dashicons-archive' : 'dashicons-businessperson'; ?>"></span></span>
                                 <div>
-                                    <h3 class="tes-batch-name"><?php echo esc_html($batch_label); ?></h3>
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <h3 class="tes-batch-name"><?php echo esc_html($batch_label); ?></h3>
+                                        <?php if ($is_batch_archived): ?>
+                                            <span class="tes-arch-badge">Archived<?php echo $arch_date_str ? ' &middot; ' . esc_html($arch_date_str) : ''; ?></span>
+                                        <?php elseif ($has_p4_items): ?>
+                                            <span class="tes-p4-ready" title="This batch has Phase-IV teachers and can be archived manually">Phase-IV Ready</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <span class="tes-batch-meta">
                                         <strong class="tes-batch-total-count"><?php echo intval($batch['total']); ?></strong> Teachers across 4 Phases
                                     </span>
@@ -797,9 +813,16 @@ function tes_teachers_page() {
                                 <?php endif; ?>
                             </div>
 
-                            <span class="tes-batch-chevron" aria-hidden="true">
-                                <span class="dashicons dashicons-arrow-down-alt2"></span>
-                            </span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <?php if ($is_batch_archived): ?>
+                                    <button type="button" class="button button-small tes-restore-batch-btn" data-batch-name="<?php echo esc_attr($batch_label); ?>">&#8634; Restore</button>
+                                <?php else: ?>
+                                    <button type="button" class="button button-small tes-archive-batch-btn" data-batch-name="<?php echo esc_attr($batch_label); ?>">Archive</button>
+                                <?php endif; ?>
+                                <span class="tes-batch-chevron" aria-hidden="true">
+                                    <span class="dashicons dashicons-arrow-down-alt2"></span>
+                                </span>
+                            </div>
                         </div>
 
                         <div class="tes-batch-body" style="<?php echo $is_expanded ? '' : 'display:none;'; ?>">
@@ -1747,6 +1770,14 @@ function tes_teachers_page() {
             0% { background-color: #dcfce7; }
             100% { background-color: transparent; }
         }
+        .tes-batch-card.is-archived { border-color: #cbd5e1; background: #fcfcfd; }
+        .tes-batch-card.is-archived .tes-batch-icon { background: linear-gradient(135deg, #64748b, #475569); }
+        .tes-p4-ready { display:inline-flex; align-items:center; background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+        .tes-arch-badge { display:inline-flex; align-items:center; background:#e2e8f0; color:#334155; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+        .tes-archive-batch-btn { color:#92400e !important; border-color:#fcd34d !important; background:#fffbeb !important; font-weight:600 !important; }
+        .tes-archive-batch-btn:hover { background:#d97706 !important; color:#fff !important; border-color:#d97706 !important; }
+        .tes-restore-batch-btn { color:#15803d !important; border-color:#86efac !important; background:#f0fdf4 !important; font-weight:600 !important; }
+        .tes-restore-batch-btn:hover { background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
     </style>
 
     <script type="text/javascript">
@@ -1788,21 +1819,79 @@ function tes_teachers_page() {
             $('#tes-departments-panel').slideToggle(200);
         });
 
-        // View Switcher
+        // View Switcher (Batch & Phase View vs All Teachers Table vs Archive)
+        var archiveNonce = <?php echo wp_json_encode(wp_create_nonce('tes_batch_archive_nonce')); ?>;
+
+        function refreshArchiveFilter() {
+            var archCnt = $('.tes-batch-card[data-archived="1"]').length;
+            $('.tes-archive-tab-count').text(archCnt);
+            var curView = $('.tes-seg-btn.active').data('view') || 'batch';
+            if (curView === 'batch') {
+                $('.tes-batch-card[data-archived="0"]').show();
+                $('.tes-batch-card[data-archived="1"]').hide();
+            } else if (curView === 'archive') {
+                $('.tes-batch-card[data-archived="0"]').hide();
+                $('.tes-batch-card[data-archived="1"]').show();
+            }
+        }
+        refreshArchiveFilter();
+
         $('.tes-seg-btn').on('click', function() {
             var view = $(this).data('view');
             $('.tes-seg-btn').removeClass('active');
             $(this).addClass('active');
-            if (view === 'batch') {
+            if (view === 'batch' || view === 'archive') {
                 $('#tes-table-view').hide();
                 $('#tes-batch-view').show();
                 $('#tes-batch-global-controls').show();
+                refreshArchiveFilter();
             } else {
                 $('#tes-batch-view').hide();
                 $('#tes-table-view').show();
                 $('#tes-batch-global-controls').hide();
             }
             try { sessionStorage.setItem('tes_teachers_view', view); } catch(e) {}
+        });
+
+        $(document).on('click', '.tes-archive-batch-btn', function(e) {
+            e.stopPropagation();
+            var $btn = $(this), batchName = $btn.data('batch-name'), $card = $btn.closest('.tes-batch-card');
+            if (!batchName || !confirm('Move batch "' + batchName + '" to Archive?\nYou can view and restore it anytime from the Archive tab.')) return;
+            $btn.prop('disabled', true).text('Archiving...');
+            $.post(ajaxurl, { action: 'tes_archive_batch', nonce: archiveNonce, batch_name: batchName }, function(res) {
+                if (res.success) {
+                    $card.attr('data-archived', '1').addClass('is-archived').removeClass('is-open');
+                    $card.find('.tes-batch-body').hide();
+                    $card.find('.tes-p4-ready').remove();
+                    $card.find('.tes-batch-name').after('<span class="tes-arch-badge">Archived &middot; ' + $('<div>').text(res.data.archived_at || '').html() + '</span>');
+                    $btn.replaceWith('<button type="button" class="button button-small tes-restore-batch-btn" data-batch-name="' + $('<div>').text(batchName).html() + '">&#8634; Restore</button>');
+                    refreshArchiveFilter();
+                    showToast(res.data.message || 'Batch archived.', 'success');
+                } else {
+                    $btn.prop('disabled', false).text('Archive');
+                    showToast(res.data || 'Could not archive batch.', 'error');
+                }
+            }, 'json');
+        });
+
+        $(document).on('click', '.tes-restore-batch-btn', function(e) {
+            e.stopPropagation();
+            var $btn = $(this), batchName = $btn.data('batch-name'), $card = $btn.closest('.tes-batch-card');
+            if (!batchName || !confirm('Restore batch "' + batchName + '" back to Active?')) return;
+            $btn.prop('disabled', true).text('Restoring...');
+            $.post(ajaxurl, { action: 'tes_restore_batch', nonce: archiveNonce, batch_name: batchName }, function(res) {
+                if (res.success) {
+                    $card.attr('data-archived', '0').removeClass('is-archived is-open');
+                    $card.find('.tes-batch-body').hide();
+                    $card.find('.tes-arch-badge').remove();
+                    $btn.replaceWith('<button type="button" class="button button-small tes-archive-batch-btn" data-batch-name="' + $('<div>').text(batchName).html() + '">Archive</button>');
+                    refreshArchiveFilter();
+                    showToast(res.data.message || 'Batch restored.', 'success');
+                } else {
+                    $btn.prop('disabled', false).html('&#8634; Restore');
+                    showToast(res.data || 'Could not restore batch.', 'error');
+                }
+            }, 'json');
         });
 
         try {

@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Teacher Evaluation Survey
  * Description: Create teacher-wise multiple choice surveys with admin dashboard and student submission.
- * Version: 20.10
+ * Version: 20.11
  * Author: MK.RABBANI(Website manager)
  */
 
@@ -76,6 +76,10 @@ add_action('wp_ajax_tes_import_teachers', 'tes_import_teachers');
 
 // AJAX: Shift Teacher(s) Between Phases
 add_action('wp_ajax_tes_shift_teacher_phase', 'tes_shift_teacher_phase');
+
+// AJAX: Archive / Restore Completed Batch
+add_action('wp_ajax_tes_archive_batch', 'tes_ajax_archive_batch');
+add_action('wp_ajax_tes_restore_batch', 'tes_ajax_restore_batch');
 
 // AJAX: Student Search Autocomplete
 add_action('wp_ajax_tes_student_search_autocomplete', 'tes_student_search_autocomplete');
@@ -774,8 +778,13 @@ function tes_import_students() {
                 $insert_data['username'] = $insert_data['student_name'];
             }
 
-            if (isset($insert_data['roll'])) {
-                $insert_data['password'] = $insert_data['roll'];
+            if (isset($insert_data['roll']) || isset($insert_data['session']) || isset($insert_data['batch_name'])) {
+                $csv_session = isset($insert_data['session']) ? $insert_data['session'] : '';
+                $csv_batch   = isset($insert_data['batch_name']) ? $insert_data['batch_name'] : '';
+                $csv_roll    = isset($insert_data['roll']) ? $insert_data['roll'] : '';
+                $insert_data['password'] = function_exists('tes_generate_student_password')
+                    ? tes_generate_student_password($csv_session, $csv_batch, $csv_roll)
+                    : preg_replace('/\s+/', '', trim($csv_session) . trim($csv_batch) . trim($csv_roll));
             }
 
             if ($wpdb->insert($table_name, $insert_data)) {
@@ -848,6 +857,45 @@ function tes_shift_student_phase() {
         'student_ids'  => $ids,
         'target_phase' => $target_phase,
         'count'        => $count,
+    ]);
+}
+
+function tes_ajax_archive_batch() {
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Unauthorized request.');
+    }
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'tes_batch_archive_nonce')) {
+        wp_send_json_error('Security check failed. Please reload the page and try again.');
+    }
+    $batch_name = isset($_POST['batch_name']) ? sanitize_text_field(wp_unslash($_POST['batch_name'])) : '';
+    $batch_name = trim($batch_name);
+    if ($batch_name === '') {
+        wp_send_json_error('Invalid batch name.');
+    }
+    tes_archive_batch($batch_name);
+    wp_send_json_success([
+        'message'     => "Batch \"$batch_name\" moved to Archive successfully.",
+        'batch_name'  => $batch_name,
+        'archived_at' => current_time('M j, Y'),
+    ]);
+}
+
+function tes_ajax_restore_batch() {
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Unauthorized request.');
+    }
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'tes_batch_archive_nonce')) {
+        wp_send_json_error('Security check failed. Please reload the page and try again.');
+    }
+    $batch_name = isset($_POST['batch_name']) ? sanitize_text_field(wp_unslash($_POST['batch_name'])) : '';
+    $batch_name = trim($batch_name);
+    if ($batch_name === '') {
+        wp_send_json_error('Invalid batch name.');
+    }
+    tes_restore_batch($batch_name);
+    wp_send_json_success([
+        'message'    => "Batch \"$batch_name\" restored to Active successfully.",
+        'batch_name' => $batch_name,
     ]);
 }
 

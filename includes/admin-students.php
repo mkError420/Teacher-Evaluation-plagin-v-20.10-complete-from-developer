@@ -102,8 +102,10 @@ function tes_students_page() {
         $email_invalid = $email_input !== '' && !is_email($email);
         $email_required = tes_email_verification_enabled() && $email === '';
 
-        // Auto-set Password from Roll
-        $password = $roll;
+        // Auto-set Password from Session + Batch + Roll
+        $password = function_exists('tes_generate_student_password')
+            ? tes_generate_student_password($session, $batch_name, $roll)
+            : preg_replace('/\s+/', '', trim($session) . trim($batch_name) . trim($roll));
 
         // Validate
         if (
@@ -246,6 +248,57 @@ function tes_students_page() {
                 echo '<div class="notice notice-success is-dismissible"><p>' . count($ids) . ' student(s) shifted to ' . esc_html($target_phase) . ' successfully!</p></div>';
             }
         }
+    }
+
+    // Bulk Delete Multiple Batches (deletes all students in selected batches)
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tes_bulk_delete_batches']) && !empty($_POST['delete_batch_names']) && is_array($_POST['delete_batch_names'])) {
+        if (!isset($_POST['tes_bulk_batch_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['tes_bulk_batch_nonce'])), 'tes_bulk_delete_batches_action')) {
+            wp_die('Security check failed');
+        }
+        $batch_names = array_values(array_unique(array_map(function($b) {
+            return sanitize_text_field(wp_unslash($b));
+        }, $_POST['delete_batch_names'])));
+
+        $total_deleted_students = 0;
+        $deleted_batches_count = 0;
+
+        foreach ($batch_names as $bname) {
+            if ($bname === 'Unassigned Batch' || $bname === '') {
+                $deleted = $wpdb->query("DELETE FROM $students_table WHERE batch_name IS NULL OR TRIM(batch_name) = ''");
+            } else {
+                $deleted = $wpdb->query($wpdb->prepare("DELETE FROM $students_table WHERE batch_name = %s", $bname));
+                if (function_exists('tes_restore_batch')) {
+                    tes_restore_batch($bname);
+                }
+            }
+            if ($deleted !== false) {
+                $total_deleted_students += intval($deleted);
+                $deleted_batches_count++;
+            }
+        }
+
+        echo '<div class="notice notice-success is-dismissible"><p>Deleted <strong>' . intval($deleted_batches_count) . '</strong> batch(es) and <strong>' . intval($total_deleted_students) . '</strong> student(s) successfully!</p></div>';
+    }
+
+    // Regenerate all existing student passwords as Session + Batch + Roll
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['tes_regenerate_passwords'])) {
+        if (!isset($_POST['tes_regen_nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['tes_regen_nonce'])), 'tes_regen_student_passwords')) {
+            wp_die('Security check failed');
+        }
+        $all_rows = $wpdb->get_results("SELECT id, session, batch_name, roll FROM $students_table");
+        $updated_pw_count = 0;
+        if (!empty($all_rows)) {
+            foreach ($all_rows as $row) {
+                $new_pw = function_exists('tes_generate_student_password')
+                    ? tes_generate_student_password($row->session, $row->batch_name, $row->roll)
+                    : preg_replace('/\s+/', '', trim((string) $row->session) . trim((string) $row->batch_name) . trim((string) $row->roll));
+                if ($new_pw !== '') {
+                    $wpdb->update($students_table, ['password' => $new_pw], ['id' => intval($row->id)], ['%s'], ['%d']);
+                    $updated_pw_count++;
+                }
+            }
+        }
+        echo '<div class="notice notice-success is-dismissible"><p>Successfully generated <strong>Session+Batch+Roll</strong> passwords for ' . intval($updated_pw_count) . ' students!</p></div>';
     }
 
     // Get student for editing
@@ -403,6 +456,13 @@ function tes_students_page() {
                 <p class="tes-page-subtitle">Organize students by Batch and 4 Phases, and shift students seamlessly between phases.</p>
             </div>
             <div class="tes-header-actions">
+                <form method="post" style="margin:0;" onsubmit="return confirm('Generate new passwords using Session+Batch+Roll for ALL existing students?');">
+                    <?php wp_nonce_field('tes_regen_student_passwords', 'tes_regen_nonce'); ?>
+                    <button type="submit" name="tes_regenerate_passwords" value="1" class="tes-btn tes-btn-outline" title="Update all student passwords to Session+Batch+Roll format">
+                        <span class="dashicons dashicons-admin-network"></span>
+                        Generate Passwords (Session+Batch+Roll)
+                    </button>
+                </form>
                 <button type="button" class="tes-btn tes-btn-outline" id="tes-toggle-add-form">
                     <span class="dashicons dashicons-plus-alt2"></span>
                     <?php echo $edit_student ? 'Editing Student' : 'Add Student'; ?>
@@ -640,6 +700,9 @@ function tes_students_page() {
                     <button type="button" class="tes-seg-btn" data-view="table">
                         <span class="dashicons dashicons-list-view"></span> All Students Table
                     </button>
+                    <button type="button" class="tes-seg-btn" data-view="archive">
+                        <span class="dashicons dashicons-archive"></span> Archive (<span class="tes-archive-tab-count">0</span>)
+                    </button>
                 </div>
                 <div class="tes-accordion-controls" id="tes-batch-global-controls">
                     <button type="button" class="button button-small" id="tes-expand-all">Expand All</button>
@@ -652,6 +715,25 @@ function tes_students_page() {
 
             <!-- BATCH & 4-PHASE HIERARCHICAL VIEW -->
             <div id="tes-batch-view" class="tes-view-section">
+                <!-- Hidden form for safely deleting selected batches (avoids nested forms) -->
+                <form method="post" id="tes-bulk-delete-batches-form" style="display:none;">
+                    <?php wp_nonce_field('tes_bulk_delete_batches_action', 'tes_bulk_batch_nonce'); ?>
+                    <input type="hidden" name="tes_bulk_delete_batches" value="1">
+                    <div id="tes-bulk-delete-batches-inputs"></div>
+                </form>
+
+                <!-- Batch Multi-Select Action Bar -->
+                <div class="tes-batch-bulkbar">
+                    <label class="tes-batch-select-all-label">
+                        <input type="checkbox" id="tes-select-all-batches">
+                        <span>Select All Batches</span>
+                    </label>
+                    <span class="tes-batch-bulk-meta" id="tes-batch-selected-summary">0 batches selected</span>
+                    <button type="button" class="button tes-btn-danger-outline" id="tes-delete-selected-batches-btn" disabled>
+                        <span class="dashicons dashicons-trash" style="font-size:15px; width:15px; height:15px; vertical-align:middle; margin-top:-2px;"></span>
+                        Delete Selected Batches
+                    </button>
+                </div>
                 <?php
                 $b_idx = 0;
                 foreach ($batches_data as $batch_label => $batch):
@@ -669,17 +751,36 @@ function tes_students_page() {
 
                     // Auto-expand if filter active or it's the only batch
                     $is_expanded = ($has_active_filter || $total_batches_count === 1);
+                    $is_batch_archived = function_exists('tes_is_batch_archived') ? tes_is_batch_archived($batch_label) : false;
+                    $has_p4_items = !empty($batch['phases']['Phase-IV']);
+                    $arch_meta = ($is_batch_archived && function_exists('tes_get_archived_batch_meta')) ? tes_get_archived_batch_meta($batch_label) : [];
+                    $arch_date_str = !empty($arch_meta['archived_at']) ? date('M j, Y', strtotime($arch_meta['archived_at'])) : '';
                 ?>
-                    <div class="tes-batch-card <?php echo $is_expanded ? 'is-open' : ''; ?>"
+                    <div class="tes-batch-card <?php echo $is_expanded ? 'is-open' : ''; ?> <?php echo $is_batch_archived ? 'is-archived' : ''; ?>"
                          data-batch-key="<?php echo esc_attr($batch_key); ?>"
-                         data-batch-name="<?php echo esc_attr($batch_label); ?>">
+                         data-batch-name="<?php echo esc_attr($batch_label); ?>"
+                         data-archived="<?php echo $is_batch_archived ? '1' : '0'; ?>"
+                         style="<?php echo $is_batch_archived ? 'display:none;' : ''; ?>">
 
                         <!-- Batch Card Header (Click to open/close Phases) -->
                         <div class="tes-batch-header" role="button" tabindex="0" aria-expanded="<?php echo $is_expanded ? 'true' : 'false'; ?>">
                             <div class="tes-batch-title-group">
-                                <span class="tes-batch-icon"><span class="dashicons dashicons-welcome-learn-more"></span></span>
+                                <input type="checkbox"
+                                       class="tes-batch-checkbox"
+                                       value="<?php echo esc_attr($batch_label); ?>"
+                                       data-student-count="<?php echo intval($batch['total']); ?>"
+                                       aria-label="Select batch <?php echo esc_attr($batch_label); ?>"
+                                       style="width:17px; height:17px; margin:0 2px 0 0; cursor:pointer; accent-color:#dc2626; flex-shrink:0;">
+                                <span class="tes-batch-icon"><span class="dashicons <?php echo $is_batch_archived ? 'dashicons-archive' : 'dashicons-welcome-learn-more'; ?>"></span></span>
                                 <div>
-                                    <h3 class="tes-batch-name"><?php echo esc_html($batch_label); ?></h3>
+                                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                        <h3 class="tes-batch-name"><?php echo esc_html($batch_label); ?></h3>
+                                        <?php if ($is_batch_archived): ?>
+                                            <span class="tes-arch-badge">Archived<?php echo $arch_date_str ? ' &middot; ' . esc_html($arch_date_str) : ''; ?></span>
+                                        <?php elseif ($has_p4_items): ?>
+                                            <span class="tes-p4-ready" title="This batch has Phase-IV students and can be archived manually">Phase-IV Ready</span>
+                                        <?php endif; ?>
+                                    </div>
                                     <span class="tes-batch-meta">
                                         <strong class="tes-batch-total-count"><?php echo intval($batch['total']); ?></strong> Students across 4 Phases
                                     </span>
@@ -708,9 +809,23 @@ function tes_students_page() {
                                 <?php endif; ?>
                             </div>
 
-                            <span class="tes-batch-chevron" aria-hidden="true">
-                                <span class="dashicons dashicons-arrow-down-alt2"></span>
-                            </span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <?php if ($is_batch_archived): ?>
+                                    <button type="button" class="button button-small tes-restore-batch-btn" data-batch-name="<?php echo esc_attr($batch_label); ?>">&#8634; Restore</button>
+                                <?php else: ?>
+                                    <button type="button" class="button button-small tes-archive-batch-btn" data-batch-name="<?php echo esc_attr($batch_label); ?>">Archive</button>
+                                <?php endif; ?>
+                                <button type="button"
+                                        class="button button-small tes-btn-danger-outline tes-delete-single-batch-btn"
+                                        data-batch-name="<?php echo esc_attr($batch_label); ?>"
+                                        data-student-count="<?php echo intval($batch['total']); ?>"
+                                        title="Delete this entire batch and its students">
+                                    Delete
+                                </button>
+                                <span class="tes-batch-chevron" aria-hidden="true">
+                                    <span class="dashicons dashicons-arrow-down-alt2"></span>
+                                </span>
+                            </div>
                         </div>
 
                         <!-- Batch Body: 4 Phase Tabs + Active Phase Student List -->
@@ -1642,6 +1757,44 @@ function tes_students_page() {
             0% { background-color: #dcfce7; }
             100% { background-color: transparent; }
         }
+        .tes-batch-card.is-archived { border-color: #cbd5e1; background: #fcfcfd; }
+        .tes-batch-card.is-archived .tes-batch-icon { background: linear-gradient(135deg, #64748b, #475569); }
+        .tes-p4-ready { display:inline-flex; align-items:center; background:#dcfce7; color:#15803d; border:1px solid #86efac; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+        .tes-arch-badge { display:inline-flex; align-items:center; background:#e2e8f0; color:#334155; font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; }
+        .tes-archive-batch-btn { color:#92400e !important; border-color:#fcd34d !important; background:#fffbeb !important; font-weight:600 !important; }
+        .tes-archive-batch-btn:hover { background:#d97706 !important; color:#fff !important; border-color:#d97706 !important; }
+        .tes-restore-batch-btn { color:#15803d !important; border-color:#86efac !important; background:#f0fdf4 !important; font-weight:600 !important; }
+        .tes-restore-batch-btn:hover { background:#16a34a !important; color:#fff !important; border-color:#16a34a !important; }
+        .tes-batch-bulkbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
+        }
+        .tes-batch-select-all-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+        }
+        .tes-batch-select-all-label input { margin: 0; width: 16px; height: 16px; accent-color: #dc2626; }
+        .tes-batch-bulk-meta {
+            font-size: 12.5px;
+            color: #64748b;
+            margin-right: auto;
+        }
+        .tes-batch-card.is-selected {
+            border-color: #fca5a5;
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+        }
     </style>
 
     <script type="text/javascript">
@@ -1691,21 +1844,79 @@ function tes_students_page() {
             $('#tes-import-panel').slideToggle(200);
         });
 
-        // View Switcher (Batch & Phase View vs All Students Table)
+        // View Switcher (Batch & Phase View vs All Students Table vs Archive)
+        var archiveNonce = <?php echo wp_json_encode(wp_create_nonce('tes_batch_archive_nonce')); ?>;
+
+        function refreshArchiveFilter() {
+            var archCnt = $('.tes-batch-card[data-archived="1"]').length;
+            $('.tes-archive-tab-count').text(archCnt);
+            var curView = $('.tes-seg-btn.active').data('view') || 'batch';
+            if (curView === 'batch') {
+                $('.tes-batch-card[data-archived="0"]').show();
+                $('.tes-batch-card[data-archived="1"]').hide();
+            } else if (curView === 'archive') {
+                $('.tes-batch-card[data-archived="0"]').hide();
+                $('.tes-batch-card[data-archived="1"]').show();
+            }
+        }
+        refreshArchiveFilter();
+
         $('.tes-seg-btn').on('click', function() {
             var view = $(this).data('view');
             $('.tes-seg-btn').removeClass('active');
             $(this).addClass('active');
-            if (view === 'batch') {
+            if (view === 'batch' || view === 'archive') {
                 $('#tes-table-view').hide();
                 $('#tes-batch-view').show();
                 $('#tes-batch-global-controls').show();
+                refreshArchiveFilter();
             } else {
                 $('#tes-batch-view').hide();
                 $('#tes-table-view').show();
                 $('#tes-batch-global-controls').hide();
             }
             try { sessionStorage.setItem('tes_students_view', view); } catch(e) {}
+        });
+
+        $(document).on('click', '.tes-archive-batch-btn', function(e) {
+            e.stopPropagation();
+            var $btn = $(this), batchName = $btn.data('batch-name'), $card = $btn.closest('.tes-batch-card');
+            if (!batchName || !confirm('Move batch "' + batchName + '" to Archive?\nYou can view and restore it anytime from the Archive tab.')) return;
+            $btn.prop('disabled', true).text('Archiving...');
+            $.post(ajaxurl, { action: 'tes_archive_batch', nonce: archiveNonce, batch_name: batchName }, function(res) {
+                if (res.success) {
+                    $card.attr('data-archived', '1').addClass('is-archived').removeClass('is-open');
+                    $card.find('.tes-batch-body').hide();
+                    $card.find('.tes-p4-ready').remove();
+                    $card.find('.tes-batch-name').after('<span class="tes-arch-badge">Archived &middot; ' + $('<div>').text(res.data.archived_at || '').html() + '</span>');
+                    $btn.replaceWith('<button type="button" class="button button-small tes-restore-batch-btn" data-batch-name="' + $('<div>').text(batchName).html() + '">&#8634; Restore</button>');
+                    refreshArchiveFilter();
+                    showToast(res.data.message || 'Batch archived.', 'success');
+                } else {
+                    $btn.prop('disabled', false).text('Archive');
+                    showToast(res.data || 'Could not archive batch.', 'error');
+                }
+            }, 'json');
+        });
+
+        $(document).on('click', '.tes-restore-batch-btn', function(e) {
+            e.stopPropagation();
+            var $btn = $(this), batchName = $btn.data('batch-name'), $card = $btn.closest('.tes-batch-card');
+            if (!batchName || !confirm('Restore batch "' + batchName + '" back to Active?')) return;
+            $btn.prop('disabled', true).text('Restoring...');
+            $.post(ajaxurl, { action: 'tes_restore_batch', nonce: archiveNonce, batch_name: batchName }, function(res) {
+                if (res.success) {
+                    $card.attr('data-archived', '0').removeClass('is-archived is-open');
+                    $card.find('.tes-batch-body').hide();
+                    $card.find('.tes-arch-badge').remove();
+                    $btn.replaceWith('<button type="button" class="button button-small tes-archive-batch-btn" data-batch-name="' + $('<div>').text(batchName).html() + '">Archive</button>');
+                    refreshArchiveFilter();
+                    showToast(res.data.message || 'Batch restored.', 'success');
+                } else {
+                    $btn.prop('disabled', false).html('&#8634; Restore');
+                    showToast(res.data || 'Could not restore batch.', 'error');
+                }
+            }, 'json');
         });
 
         // Restore saved view mode
@@ -1716,8 +1927,77 @@ function tes_students_page() {
             }
         } catch(e) {}
 
+        // Multi-Batch Select & Delete
+        function updateBatchBulkBar() {
+            var $visibleCards = $('.tes-batch-card:visible');
+            var $checked = $visibleCards.find('.tes-batch-checkbox:checked');
+            var batchCnt = $checked.length;
+            var studentSum = 0;
+            $checked.each(function() {
+                studentSum += parseInt($(this).data('student-count'), 10) || 0;
+                $(this).closest('.tes-batch-card').addClass('is-selected');
+            });
+            $('.tes-batch-checkbox:not(:checked)').each(function() {
+                $(this).closest('.tes-batch-card').removeClass('is-selected');
+            });
+
+            var totalVisible = $visibleCards.find('.tes-batch-checkbox').length;
+            $('#tes-select-all-batches').prop('checked', totalVisible > 0 && batchCnt === totalVisible);
+            $('#tes-batch-selected-summary').text(
+                batchCnt > 0
+                    ? batchCnt + ' batch(es) selected (' + studentSum + ' students)'
+                    : '0 batches selected'
+            );
+            $('#tes-delete-selected-batches-btn').prop('disabled', batchCnt === 0);
+        }
+
+        function submitBatchDelete(batchNames, studentSum) {
+            if (!batchNames.length) return;
+            var msg = batchNames.length === 1
+                ? 'Are you sure you want to permanently delete batch "' + batchNames[0] + '" and all ' + studentSum + ' student(s) inside it?\n\nThis action cannot be undone.'
+                : 'Are you sure you want to permanently delete ' + batchNames.length + ' selected batches and all ' + studentSum + ' student(s) inside them?\n\nThis action cannot be undone.';
+            if (!confirm(msg)) return;
+
+            var $container = $('#tes-bulk-delete-batches-inputs').empty();
+            batchNames.forEach(function(name) {
+                $('<input>', { type: 'hidden', name: 'delete_batch_names[]', value: name }).appendTo($container);
+            });
+            $('#tes-bulk-delete-batches-form').trigger('submit');
+        }
+
+        $(document).on('click', '.tes-batch-checkbox, .tes-delete-single-batch-btn', function(e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('change', '.tes-batch-checkbox', updateBatchBulkBar);
+
+        $('#tes-select-all-batches').on('change', function() {
+            var checked = this.checked;
+            $('.tes-batch-card:visible .tes-batch-checkbox').prop('checked', checked);
+            updateBatchBulkBar();
+        });
+
+        $('#tes-delete-selected-batches-btn').on('click', function() {
+            var names = [];
+            var studentSum = 0;
+            $('.tes-batch-card:visible .tes-batch-checkbox:checked').each(function() {
+                names.push($(this).val());
+                studentSum += parseInt($(this).data('student-count'), 10) || 0;
+            });
+            submitBatchDelete(names, studentSum);
+        });
+
+        $(document).on('click', '.tes-delete-single-batch-btn', function() {
+            var name = $(this).data('batch-name');
+            var count = parseInt($(this).data('student-count'), 10) || 0;
+            submitBatchDelete([name], count);
+        });
+
         // Accordion: Click Batch Header to open/close Phases
-        $(document).on('click', '.tes-batch-header', function() {
+        $(document).on('click', '.tes-batch-header', function(e) {
+            if ($(e.target).closest('.tes-batch-checkbox, .tes-delete-single-batch-btn, .tes-archive-batch-btn, .tes-restore-batch-btn').length) {
+                return;
+            }
             var $card = $(this).closest('.tes-batch-card');
             var isOpen = $card.hasClass('is-open');
             $card.toggleClass('is-open', !isOpen);

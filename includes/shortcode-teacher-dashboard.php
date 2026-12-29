@@ -564,77 +564,88 @@ function tes_teacher_dashboard_shortcode() {
                 ?>
 
                     <!-- Executive Summary / KPI Cards (.tes-teacher-pdf-top-section) -->
-                    <div class="tes-teacher-pdf-top-section" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.04); page-break-after: always; width: 100%; box-sizing: border-box;">
+                    <div class="tes-teacher-pdf-top-section tes-tp-summary-card">
                         
                         <!-- College Branding Header -->
-                        <div style="text-align: center; margin-bottom: 22px; border-bottom: 1px solid #f1f5f9; padding-bottom: 18px;">
-                            <div style="display: inline-block; background: #0c273d; color: #ffffff; padding: 8px 18px; border-radius: 6px; font-size: 16px; font-weight: 700; letter-spacing: 0.3px; margin-bottom: 6px;">
+                        <div class="tes-tp-brand-header">
+                            <div class="tes-tp-brand-pill">
                                 Rangpur Community Medical College Hospital (RCMCH)
                             </div>
-                            <div style="font-size: 12px; color: #64748b; font-weight: 500; margin-bottom: 10px;">
+                            <div class="tes-tp-brand-sub">
                                 Category of The Medical College: Non govt.
                             </div>
-                            <h2 style="margin: 8px 0 4px; font-size: 21px; font-weight: 700; color: #0f172a;">
-                                <?php echo esc_html($survey_details->title); ?> - Evaluation Report
+                            <h2 class="tes-tp-report-title">
+                                <?php echo esc_html($survey_details->title); ?> &mdash; Evaluation Report
                             </h2>
-                            <span style="font-size: 13px; color: #64748b;">
-                                <strong>Date:</strong> <?php echo date('F j, Y'); ?>
-                            </span>
+                            <div class="tes-tp-report-date">
+                                <strong>Report Date:</strong> <?php echo date('F j, Y'); ?>
+                            </div>
                         </div>
 
                         <!-- 3 KPI Scorecard Grid -->
-                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px;">
+                        <div class="tes-tp-kpi-grid">
                             
                             <!-- KPI 1: Overall Average Rating -->
-                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; text-align: center;">
-                                <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; margin-bottom: 6px;">Overall Average Rating</div>
-                                <div style="font-size: 30px; font-weight: 800; color: #0284c7; line-height: 1.2;">
-                                    <?php echo number_format($overall_avg, 2); ?> <span style="font-size: 16px; color: #64748b; font-weight: normal;">/ 5.0</span>
+                            <div class="tes-tp-kpi-box tes-tp-kpi-score">
+                                <div class="tes-tp-kpi-label">Overall Average Rating</div>
+                                <div class="tes-tp-kpi-big">
+                                    <?php echo $overall_avg !== null ? number_format($overall_avg, 2) : '0.00'; ?>
+                                    <span>/ 5.0</span>
                                 </div>
-                                <div style="margin-top: 8px;">
-                                    <?php
-                                    $rating_label = $overall_avg >= 4.5 ? 'Excellent' : ($overall_avg >= 3.5 ? 'Good' : ($overall_avg >= 2.5 ? 'Average' : 'Needs Improvement'));
-                                    $badge_bg = $overall_avg >= 3.5 ? '#ecfdf5' : ($overall_avg >= 2.5 ? '#fef3c7' : '#fee2e2');
-                                    $badge_color = $overall_avg >= 3.5 ? '#047857' : ($overall_avg >= 2.5 ? '#b45309' : '#dc2626');
-                                    ?>
-                                    <span style="background: <?php echo $badge_bg; ?>; color: <?php echo $badge_color; ?>; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; display: inline-block;">
-                                        ★ <?php echo $rating_label; ?>
-                                    </span>
-                                </div>
+                                <?php
+                                $safe_avg = $overall_avg !== null ? $overall_avg : 0;
+                                $rating_label = $safe_avg >= 4.5 ? 'Excellent' : ($safe_avg >= 3.5 ? 'Good' : ($safe_avg >= 2.5 ? 'Average' : 'Needs Improvement'));
+                                $badge_bg = $safe_avg >= 3.5 ? '#ecfdf5' : ($safe_avg >= 2.5 ? '#fef3c7' : '#fee2e2');
+                                $badge_color = $safe_avg >= 3.5 ? '#047857' : ($safe_avg >= 2.5 ? '#b45309' : '#dc2626');
+                                ?>
+                                <span class="tes-tp-rating-pill" style="background: <?php echo $badge_bg; ?>; color: <?php echo $badge_color; ?>;">
+                                    ★ <?php echo $rating_label; ?>
+                                </span>
                             </div>
 
                             <!-- KPI 2: Teacher & Academic Information -->
-                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; text-align: left;">
-                                <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; margin-bottom: 6px;">Teacher Details</div>
-                                <div style="font-size: 17px; font-weight: 700; color: #0f172a; margin-bottom: 6px;">
+                            <div class="tes-tp-kpi-box tes-tp-kpi-teacher">
+                                <div class="tes-tp-kpi-label">Teacher Details</div>
+                                <div class="tes-tp-teacher-name">
                                     <?php echo esc_html($survey_details->name); ?>
                                 </div>
-                                <div style="font-size: 13px; color: #475569; line-height: 1.6;">
+                                <div class="tes-tp-teacher-meta">
                                     <div><strong>Dept:</strong> <?php echo esc_html($survey_details->department); ?></div>
-                                    <div><strong>Class:</strong> <?php echo esc_html($survey_details->class_name); ?> | <strong>Phase:</strong> <?php echo esc_html($survey_details->phase); ?><?php if (!empty($eff_group) && strcasecmp($eff_group, 'all') !== 0) echo ' | <strong>Group:</strong> ' . esc_html($eff_group); ?></div>
+                                    <div>
+                                        <strong>Class:</strong> <?php echo esc_html($survey_details->class_name); ?>
+                                        &nbsp;|&nbsp; <strong>Phase:</strong> <?php echo esc_html($survey_details->phase); ?>
+                                        <?php if (!empty($eff_group) && strcasecmp($eff_group, 'all') !== 0): ?>
+                                            &nbsp;|&nbsp; <strong>Group:</strong> <?php echo esc_html($eff_group); ?>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </div>
 
                             <!-- KPI 3: Participation & Submissions -->
-                            <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 18px; text-align: center;">
-                                <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; font-weight: 600; margin-bottom: 6px;">Student Responses</div>
-                                <div style="font-size: 22px; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-                                    <?php echo intval($submission_count); ?> <span style="font-size: 14px; font-weight: normal; color: #64748b;">/ <?php echo intval($total_eligible); ?> Students</span>
+                            <div class="tes-tp-kpi-box tes-tp-kpi-resp">
+                                <div class="tes-tp-kpi-label">Student Responses</div>
+                                <div class="tes-tp-resp-num">
+                                    <?php echo intval($submission_count); ?>
+                                    <?php if ($total_eligible > 0): ?>
+                                        <span>/ <?php echo intval($total_eligible); ?> Students</span>
+                                    <?php else: ?>
+                                        <span>Submissions</span>
+                                    <?php endif; ?>
                                 </div>
-                                <?php if ($total_eligible > 0): 
+                                <?php if ($total_eligible > 0):
                                     $resp_rate = round(($submission_count / $total_eligible) * 100, 1);
                                 ?>
-                                    <div style="margin-top: 10px;">
-                                        <div style="display: flex; justify-content: space-between; font-size: 11.5px; color: #64748b; margin-bottom: 3px;">
+                                    <div class="tes-tp-progress-wrap">
+                                        <div class="tes-tp-progress-meta">
                                             <span>Response Rate</span>
-                                            <span style="font-weight: 700; color: #0f172a;"><?php echo $resp_rate; ?>%</span>
+                                            <strong><?php echo $resp_rate; ?>%</strong>
                                         </div>
-                                        <div style="background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
-                                            <div style="width: <?php echo min(100, $resp_rate); ?>%; background: #0284c7; height: 100%; border-radius: 3px;"></div>
+                                        <div class="tes-tp-progress-track">
+                                            <div class="tes-tp-progress-fill" style="width: <?php echo min(100, $resp_rate); ?>%;"></div>
                                         </div>
                                     </div>
                                 <?php else: ?>
-                                    <div style="font-size: 13px; color: #64748b; margin-top: 6px;">Total eligible students not configured</div>
+                                    <div class="tes-tp-resp-sub">Total eligible students not configured</div>
                                 <?php endif; ?>
                             </div>
 
@@ -653,22 +664,27 @@ function tes_teacher_dashboard_shortcode() {
                         if (!in_array($type, $type_order)) $type_order[] = $type;
                     }
 
+                    // Flatten count to place a clean single mid-report page break for 2-page PDF
+                    $total_q_all = count($all_questions);
+                    // Put slightly fewer questions on page 1 because Executive Summary sits on page 1
+                    $page1_max_q = max(2, (int) floor(($total_q_all - 1) / 2));
+                    $global_q_idx = 0;
+
                     foreach ($type_order as $type):
                         if (empty($grouped_questions[$type])) continue;
+                        $is_implicit_sec = stripos($type, 'implicit') !== false;
                         ?>
                         
-                        <!-- Section Header (.tes-teacher-pdf-section-header) -->
-                        <div class="tes-teacher-pdf-section-header" style="margin: 30px 0 16px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #0284c7; padding-bottom: 8px;">
-                            <h2 style="margin: 0; font-size: 18px; font-weight: 700; color: #0f172a; text-transform: uppercase; letter-spacing: 0.5px;">
-                                <?php echo esc_html($type); ?>
-                            </h2>
-                            <span style="background: #e0f2fe; color: #0284c7; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px;">
-                                <?php echo count($grouped_questions[$type]); ?> Questions
-                            </span>
+                        <!-- Section Header -->
+                        <div class="tes-teacher-pdf-section-header <?php echo $is_implicit_sec ? 'is-implicit' : 'is-explicit'; ?>">
+                            <h2><?php echo esc_html($type); ?></h2>
+                            <span class="tes-tp-sec-badge"><?php echo count($grouped_questions[$type]); ?> Questions</span>
                         </div>
 
+                        <div class="tes-tp-questions-grid">
                         <?php
                         foreach ($grouped_questions[$type] as $q):
+                            $global_q_idx++;
                             $options = array_map('trim', explode(',', $q->options));
                             $avg = isset($averages[$q->id]) && $averages[$q->id]['count'] > 0 ? $averages[$q->id]['sum'] / $averages[$q->id]['count'] : null;
                             $chart_data = [];
@@ -676,64 +692,64 @@ function tes_teacher_dashboard_shortcode() {
                                 $chart_data[] = isset($answer_counts[$q->id][$opt]) ? intval($answer_counts[$q->id][$opt]) : 0;
                             }
                             $q_total_resp = array_sum($chart_data);
+                            $needs_break_after = ($global_q_idx === $page1_max_q);
                         ?>
-                            <div class="tes-teacher-question-container" style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.03); width: 100%; box-sizing: border-box; page-break-inside: avoid; page-break-after: always;">
+                            <div class="tes-teacher-question-container <?php echo $needs_break_after ? 'tes-pdf-mid-break' : ''; ?>" data-q-index="<?php echo intval($global_q_idx); ?>">
                                 
                                 <!-- Question Title & Rating Header -->
-                                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; border-bottom: 1px solid #f1f5f9; padding-bottom: 12px;">
-                                    <div style="flex: 1; min-width: 260px;">
-                                        <div style="font-size: 15.5px; font-weight: 700; color: #0f172a; line-height: 1.4;">
-                                            <?php echo esc_html($q->sub_question_title ? $q->sub_question_title : $q->question_text); ?>
-                                        </div>
-                                        <?php if ($q->sub_question_title && $q->question_text && $q->sub_question_title !== $q->question_text): ?>
-                                            <div style="font-size: 13px; color: #64748b; margin-top: 4px; font-style: italic;">
-                                                <?php echo esc_html($q->question_text); ?>
+                                <div class="tes-tp-q-header">
+                                    <div class="tes-tp-q-title-wrap">
+                                        <span class="tes-tp-q-num"><?php echo intval($global_q_idx); ?></span>
+                                        <div>
+                                            <div class="tes-tp-q-title">
+                                                <?php echo esc_html($q->sub_question_title ? $q->sub_question_title : $q->question_text); ?>
                                             </div>
-                                        <?php endif; ?>
+                                            <?php if ($q->sub_question_title && $q->question_text && $q->sub_question_title !== $q->question_text): ?>
+                                                <div class="tes-tp-q-sub">
+                                                    <?php echo esc_html($q->question_text); ?>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
                                     </div>
-                                    <?php if ($avg !== null): 
+                                    <?php if ($avg !== null):
                                         $q_badge_bg = $avg >= 3.5 ? '#ecfdf5' : ($avg >= 2.5 ? '#fef3c7' : '#fee2e2');
                                         $q_badge_color = $avg >= 3.5 ? '#047857' : ($avg >= 2.5 ? '#b45309' : '#dc2626');
                                     ?>
-                                        <span style="background: <?php echo $q_badge_bg; ?>; color: <?php echo $q_badge_color; ?>; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">
-                                            Average Rating: <?php echo number_format($avg, 2); ?> / 5
+                                        <span class="tes-tp-q-badge" style="background: <?php echo $q_badge_bg; ?>; color: <?php echo $q_badge_color; ?>;">
+                                            <?php echo number_format($avg, 2); ?> / 5
                                         </span>
                                     <?php endif; ?>
                                 </div>
 
-                                <!-- 2-Column Responsive Body: Table & Pie Chart -->
-                                <div style="display: flex; gap: 24px; flex-wrap: wrap; align-items: center;">
-                                    
-                                    <!-- Left Column: Options Table (.tes-teacher-table-wrapper - No Change Option) -->
-                                    <div class="tes-teacher-table-wrapper" style="flex: 1; min-width: 280px;">
-                                        <table style="width: 100%; border-collapse: collapse; border: 1px solid #e2e8f0; font-size: 13px; border-radius: 8px; overflow: hidden;">
+                                <!-- Body: Table + Pie Chart -->
+                                <div class="tes-tp-q-body">
+                                    <div class="tes-teacher-table-wrapper">
+                                        <table class="tes-tp-opt-table">
                                             <thead>
-                                                <tr style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
-                                                    <th style="padding: 10px 12px; text-align: left; color: #475569; font-weight: 600;">Option</th>
-                                                    <th style="padding: 10px 12px; text-align: center; color: #475569; font-weight: 600; width: 85px;">Responses</th>
-                                                    <th style="padding: 10px 12px; text-align: left; color: #475569; font-weight: 600; width: 130px;">Distribution</th>
+                                                <tr>
+                                                    <th>Option</th>
+                                                    <th style="text-align:center; width:42px;">Qty</th>
+                                                    <th style="width:92px;">Dist.</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                <?php foreach ($options as $opt_idx => $opt): 
+                                                <?php foreach ($options as $opt_idx => $opt):
                                                     $opt_count = isset($answer_counts[$q->id][$opt]) ? intval($answer_counts[$q->id][$opt]) : 0;
                                                     $opt_pct = $q_total_resp > 0 ? round(($opt_count / $q_total_resp) * 100, 1) : 0;
                                                     $color = $palette_colors[$opt_idx % count($palette_colors)];
                                                 ?>
-                                                    <tr style="border-bottom: 1px solid #f1f5f9;">
-                                                        <td style="padding: 8px 12px; color: #334155;">
-                                                            <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background-color: <?php echo esc_attr($color); ?>; margin-right: 6px;"></span>
+                                                    <tr>
+                                                        <td class="tes-tp-opt-name">
+                                                            <span class="tes-tp-opt-dot" style="background-color: <?php echo esc_attr($color); ?>;"></span>
                                                             <?php echo esc_html($opt); ?>
                                                         </td>
-                                                        <td style="padding: 8px 12px; text-align: center; font-weight: 700; color: #0f172a;">
-                                                            <?php echo $opt_count; ?>
-                                                        </td>
-                                                        <td style="padding: 8px 12px;">
-                                                            <div style="display: flex; align-items: center; gap: 8px;">
-                                                                <div style="flex: 1; background: #f1f5f9; height: 6px; border-radius: 3px; overflow: hidden;">
-                                                                    <div style="width: <?php echo $opt_pct; ?>%; background: <?php echo esc_attr($color); ?>; height: 100%; border-radius: 3px;"></div>
+                                                        <td class="tes-tp-opt-count"><?php echo $opt_count; ?></td>
+                                                        <td>
+                                                            <div class="tes-tp-bar-row">
+                                                                <div class="tes-tp-bar-track">
+                                                                    <div class="tes-tp-bar-fill" style="width: <?php echo $opt_pct; ?>%; background: <?php echo esc_attr($color); ?>;"></div>
                                                                 </div>
-                                                                <span style="font-size: 11px; color: #64748b; font-weight: 600; min-width: 32px;"><?php echo $opt_pct; ?>%</span>
+                                                                <span class="tes-tp-bar-pct"><?php echo $opt_pct; ?>%</span>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -742,113 +758,563 @@ function tes_teacher_dashboard_shortcode() {
                                         </table>
                                     </div>
 
-                                    <!-- Right Column: Chart.js Pie Chart (.tes-teacher-chart-wrapper) -->
-                                    <div class="tes-teacher-chart-wrapper" style="width: 250px; max-width: 100%; margin: 0 auto; text-align: center; height: 230px; position: relative;">
-                                        <canvas id="teacher-chart-<?php echo esc_attr($q->id); ?>" width="240" height="230"></canvas>
+                                    <div class="tes-teacher-chart-wrapper">
+                                        <canvas id="teacher-chart-<?php echo esc_attr($q->id); ?>" width="120" height="120"></canvas>
                                     </div>
                                 </div>
 
                                 <script>
-                                jQuery(document).ready(function($) {
-                                    var canvasEl = document.getElementById('teacher-chart-<?php echo esc_js($q->id); ?>');
-                                    if (!canvasEl) return;
-                                    var ctx = canvasEl.getContext('2d');
-                                    var colors = <?php echo json_encode($palette_colors); ?>;
-                                    new Chart(ctx, {
-                                        type: 'pie',
-                                        data: {
-                                            labels: <?php echo json_encode($options); ?>,
-                                            datasets: [{
-                                                data: <?php echo json_encode($chart_data); ?>,
-                                                backgroundColor: colors.slice(0, <?php echo count($options); ?>),
-                                                borderColor: '#ffffff',
-                                                borderWidth: 2
-                                            }]
-                                        },
-                                        options: {
-                                            responsive: true,
-                                            maintainAspectRatio: false,
-                                            plugins: {
-                                                legend: {
-                                                    position: 'bottom',
-                                                    labels: {
-                                                        boxWidth: 10,
-                                                        padding: 6,
-                                                        font: { size: 10.5 }
-                                                    }
+                                (function() {
+                                    function renderTesChart_<?php echo esc_js(preg_replace('/[^a-zA-Z0-9_]/', '_', $q->id)); ?>() {
+                                        if (typeof Chart === 'undefined') return;
+                                        var canvasEl = document.getElementById('teacher-chart-<?php echo esc_js($q->id); ?>');
+                                        if (!canvasEl || canvasEl.dataset.rendered) return;
+                                        canvasEl.dataset.rendered = '1';
+                                        var ctx = canvasEl.getContext('2d');
+                                        var colors = <?php echo wp_json_encode($palette_colors); ?>;
+                                        new Chart(ctx, {
+                                            type: 'doughnut',
+                                            data: {
+                                                labels: <?php echo wp_json_encode($options); ?>,
+                                                datasets: [{
+                                                    data: <?php echo wp_json_encode($chart_data); ?>,
+                                                    backgroundColor: colors.slice(0, <?php echo count($options); ?>),
+                                                    borderColor: '#ffffff',
+                                                    borderWidth: 1.5
+                                                }]
+                                            },
+                                            options: {
+                                                responsive: true,
+                                                maintainAspectRatio: false,
+                                                animation: false,
+                                                cutout: '52%',
+                                                plugins: {
+                                                    legend: { display: false },
+                                                    tooltip: { enabled: true }
                                                 }
                                             }
-                                        }
-                                    });
-                                });
+                                        });
+                                    }
+                                    if (document.readyState === 'loading') {
+                                        document.addEventListener('DOMContentLoaded', renderTesChart_<?php echo esc_js(preg_replace('/[^a-zA-Z0-9_]/', '_', $q->id)); ?>);
+                                    } else {
+                                        renderTesChart_<?php echo esc_js(preg_replace('/[^a-zA-Z0-9_]/', '_', $q->id)); ?>();
+                                    }
+                                    window.addEventListener('load', renderTesChart_<?php echo esc_js(preg_replace('/[^a-zA-Z0-9_]/', '_', $q->id)); ?>);
+                                })();
                                 </script>
                             </div>
-                        <?php endforeach; 
-                    endforeach; ?>
+                        <?php endforeach; ?>
+                        </div>
+                    <?php endforeach; ?>
 
                 <?php endif; ?>
             </div><!-- End #tes-teacher-pdf-content -->
 
-            <!-- PDF Download Script using html2pdf -->
+            <!-- 2-Page Crisp PDF Download Script (Uses standalone html2canvas + jsPDF logic without html2pdf container offset bugs) -->
             <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
             <script>
-            document.getElementById('tes-teacher-download-pdf').addEventListener('click', function() {
-                var element = document.getElementById('tes-teacher-pdf-content');
-                var downloadBtn = this;
-                var originalBtnText = downloadBtn.innerHTML;
-                var originalWidth = element.style.width;
+            (function() {
+                var btn = document.getElementById('tes-teacher-download-pdf');
+                if (!btn) return;
+                btn.addEventListener('click', function() {
+                    var source = document.getElementById('tes-teacher-pdf-content');
+                    if (!source) return;
 
-                downloadBtn.innerHTML = 'Preparing PDF...';
-                downloadBtn.disabled = true;
+                    var originalBtnText = btn.innerHTML;
+                    btn.innerHTML = 'Preparing 2-Page PDF...';
+                    btn.disabled = true;
 
-                element.style.width = '700px';
+                    var origScrollX = window.scrollX || window.pageXOffset || 0;
+                    var origScrollY = window.scrollY || window.pageYOffset || 0;
+                    window.scrollTo(0, 0);
 
-                var canvases = element.querySelectorAll('canvas');
-                var tempImages = [];
-                var promises = [];
+                    // Clean normal-flow clone with fixed A4 portrait width (no position:absolute!)
+                    var clone = source.cloneNode(true);
+                    clone.id = 'tes-teacher-pdf-clone';
+                    clone.classList.add('tes-pdf-2page-mode');
+                    clone.style.position = 'static';
+                    clone.style.width = '780px';
+                    clone.style.maxWidth = '780px';
+                    clone.style.margin = '0';
+                    clone.style.padding = '12px 14px';
+                    clone.style.background = '#ffffff';
+                    clone.style.boxSizing = 'border-box';
+                    clone.style.display = 'block';
 
-                canvases.forEach(function(canvas) {
-                    var promise = new Promise(function(resolve) {
-                        var img = new Image();
-                        img.onload = resolve;
-                        img.src = canvas.toDataURL('image/png');
-                        img.style.width = canvas.offsetWidth + 'px';
-                        img.style.height = canvas.offsetHeight + 'px';
-                        
-                        canvas.style.display = 'none';
-                        canvas.parentNode.insertBefore(img, canvas);
-                        tempImages.push({ img: img, canvas: canvas });
-                    });
-                    promises.push(promise);
-                });
+                    // Snapshot Chart.js canvases into PNG images inside clone
+                    var origCanvases = source.querySelectorAll('canvas');
+                    var cloneCanvases = clone.querySelectorAll('canvas');
+                    var imgPromises = [];
 
-                Promise.all(promises).then(function() {
-                    var opt = {
-                        margin: 0.5,
-                        filename: '<?php echo esc_js(sanitize_file_name($survey_details->title)); ?>_evaluation.pdf',
-                        image: { type: 'jpeg', quality: 0.98 },
-                        html2canvas: { scale: 2, useCORS: true, logging: false },
-                        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
-                        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-                    };
-
-                    html2pdf().set(opt).from(element).save().then(function() {
-                        tempImages.forEach(function(item) {
-                            item.img.remove();
-                            item.canvas.style.display = '';
+                    cloneCanvases.forEach(function(cCanvas, idx) {
+                        var oCanvas = origCanvases[idx];
+                        if (!oCanvas || oCanvas.width === 0 || oCanvas.height === 0 || oCanvas.dataset.rendered !== '1') {
+                            if (cCanvas.parentNode) cCanvas.parentNode.style.display = 'none';
+                            return;
+                        }
+                        var p = new Promise(function(resolve) {
+                            var img = new Image();
+                            img.onload = resolve;
+                            img.onerror = resolve;
+                            img.src = oCanvas.toDataURL('image/png');
+                            img.style.width = '84px';
+                            img.style.height = '84px';
+                            img.style.display = 'block';
+                            img.style.margin = '0 auto';
+                            cCanvas.parentNode.replaceChild(img, cCanvas);
                         });
-                        element.style.width = originalWidth;
-                        downloadBtn.innerHTML = originalBtnText;
-                        downloadBtn.disabled = false;
+                        imgPromises.push(p);
+                    });
+
+                    // Remove inline scripts from clone
+                    clone.querySelectorAll('script').forEach(function(s) { s.remove(); });
+
+                    function cleanup() {
+                        window.scrollTo(origScrollX, origScrollY);
+                        btn.innerHTML = originalBtnText;
+                        btn.disabled = false;
+                    }
+
+                    Promise.all(imgPromises).then(function() {
+                        setTimeout(function() {
+                            // Pass clone DIRECTLY to html2pdf (lets html2pdf mount it cleanly inside its own container!)
+                            var worker = html2pdf().set({
+                                margin: [0, 0, 0, 0],
+                                html2canvas: {
+                                    scale: 2,
+                                    useCORS: true,
+                                    logging: false,
+                                    backgroundColor: '#ffffff',
+                                    scrollX: 0,
+                                    scrollY: 0
+                                },
+                                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+                            }).from(clone);
+
+                            worker.toCanvas().get('canvas').then(function(fullCanvas) {
+                                var pdf = null;
+                                if (window.jspdf && window.jspdf.jsPDF) {
+                                    pdf = new window.jspdf.jsPDF('p', 'mm', 'a4');
+                                } else if (typeof window.jsPDF === 'function') {
+                                    pdf = new window.jsPDF('p', 'mm', 'a4');
+                                }
+
+                                if (!pdf) {
+                                    worker.save('<?php echo esc_js(sanitize_file_name($survey_details->title)); ?>_evaluation_2pages.pdf').then(cleanup).catch(cleanup);
+                                    return;
+                                }
+
+                                var pageW = pdf.internal.pageSize.getWidth();   // 210 mm
+                                var pageH = pdf.internal.pageSize.getHeight();  // 297 mm
+                                var marginX = 6;
+                                var marginY = 6;
+                                var usableW = pageW - marginX * 2;
+                                var usableH = pageH - marginY * 2;
+
+                                var totalPxH = fullCanvas.height;
+                                var totalPxW = fullCanvas.width;
+                                var splitY = Math.floor(totalPxH / 2);
+
+                                // Smart white-row gap finder so we split BETWEEN cards, never through text
+                                var fullCtx = fullCanvas.getContext('2d');
+                                if (fullCtx && totalPxH > 400) {
+                                    var searchRange = Math.min(260, Math.floor(totalPxH * 0.14));
+                                    var minY = Math.max(100, splitY - searchRange);
+                                    var maxY = Math.min(totalPxH - 100, splitY + searchRange);
+                                    var sampleStep = Math.max(4, Math.floor(totalPxW / 120));
+                                    var bestY = splitY;
+                                    var bestWhite = -1;
+
+                                    for (var y = minY; y <= maxY; y += 2) {
+                                        var rowData = fullCtx.getImageData(0, y, totalPxW, 1).data;
+                                        var whiteCount = 0;
+                                        for (var x = 0; x < totalPxW; x += sampleStep) {
+                                            var i = x * 4;
+                                            if (rowData[i] > 248 && rowData[i + 1] > 248 && rowData[i + 2] > 248) {
+                                                whiteCount++;
+                                            }
+                                        }
+                                        if (whiteCount > bestWhite) {
+                                            bestWhite = whiteCount;
+                                            bestY = y;
+                                        }
+                                    }
+                                    splitY = bestY;
+                                }
+
+                                var sliceCanvas = document.createElement('canvas');
+                                var sCtx = sliceCanvas.getContext('2d');
+
+                                function drawSlice(startY, sliceH, addNewPage) {
+                                    sliceCanvas.width = totalPxW;
+                                    sliceCanvas.height = sliceH;
+                                    sCtx.fillStyle = '#ffffff';
+                                    sCtx.fillRect(0, 0, totalPxW, sliceH);
+                                    sCtx.drawImage(fullCanvas, 0, startY, totalPxW, sliceH, 0, 0, totalPxW, sliceH);
+
+                                    var imgData = sliceCanvas.toDataURL('image/jpeg', 0.96);
+                                    var renderW = usableW;
+                                    var renderH = (sliceH * renderW) / totalPxW;
+
+                                    if (renderH > usableH) {
+                                        var ratio = usableH / renderH;
+                                        renderH = usableH;
+                                        renderW = renderW * ratio;
+                                    }
+                                    var offsetX = marginX + (usableW - renderW) / 2;
+
+                                    if (addNewPage) pdf.addPage();
+                                    pdf.addImage(imgData, 'JPEG', offsetX, marginY, renderW, renderH);
+                                }
+
+                                if (totalPxH <= (totalPxW * (usableH / usableW))) {
+                                    drawSlice(0, totalPxH, false);
+                                } else {
+                                    drawSlice(0, splitY, false);
+                                    drawSlice(splitY, totalPxH - splitY, true);
+                                }
+
+                                pdf.save('<?php echo esc_js(sanitize_file_name($survey_details->title)); ?>_evaluation_2pages.pdf');
+                                cleanup();
+                            }).catch(function(err) {
+                                console.error('PDF generation error:', err);
+                                alert('Could not generate PDF. Please try again.');
+                                cleanup();
+                            });
+                        }, 150);
                     });
                 });
-            });
+            })();
             </script>
         <?php endif; ?>
     </div>
 
-    <!-- Scoped Styles for Teacher Dashboard -->
+    <!-- Scoped Styles for Teacher Dashboard & 2-Page PDF -->
     <style>
+        .tes-tp-summary-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 20px 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .tes-tp-brand-header {
+            text-align: center;
+            margin-bottom: 16px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .tes-tp-brand-pill {
+            display: inline-block;
+            background: linear-gradient(135deg, #0c273d, #0369a1);
+            color: #ffffff;
+            padding: 6px 16px;
+            border-radius: 7px;
+            font-size: 14.5px;
+            font-weight: 700;
+            letter-spacing: 0.25px;
+            margin-bottom: 4px;
+        }
+        .tes-tp-brand-sub { font-size: 11.5px; color: #64748b; margin-bottom: 6px; }
+        .tes-tp-report-title { margin: 4px 0 2px; font-size: 19px; font-weight: 700; color: #0f172a; }
+        .tes-tp-report-date { font-size: 12px; color: #64748b; }
+
+        .tes-tp-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+        @media (max-width: 768px) {
+            .tes-tp-kpi-grid { grid-template-columns: 1fr; }
+        }
+        .tes-tp-kpi-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 14px 16px;
+            text-align: center;
+        }
+        .tes-tp-kpi-teacher { text-align: left; }
+        .tes-tp-kpi-score { border-top: 3px solid #0284c7; }
+        .tes-tp-kpi-teacher { border-top: 3px solid #6366f1; }
+        .tes-tp-kpi-resp { border-top: 3px solid #0d9488; }
+        .tes-tp-kpi-label {
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #64748b;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .tes-tp-kpi-big { font-size: 28px; font-weight: 800; color: #0284c7; line-height: 1.15; }
+        .tes-tp-kpi-big span { font-size: 14px; font-weight: 500; color: #64748b; }
+        .tes-tp-rating-pill {
+            display: inline-block;
+            margin-top: 6px;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 999px;
+        }
+        .tes-tp-teacher-name { font-size: 15px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+        .tes-tp-teacher-meta { font-size: 12px; color: #475569; line-height: 1.5; }
+        .tes-tp-resp-num { font-size: 20px; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+        .tes-tp-resp-num span { font-size: 12.5px; font-weight: 500; color: #64748b; }
+        .tes-tp-resp-sub { font-size: 11.5px; color: #64748b; margin-top: 4px; }
+        .tes-tp-progress-wrap { margin-top: 6px; }
+        .tes-tp-progress-meta { display: flex; justify-content: space-between; font-size: 11px; color: #64748b; margin-bottom: 3px; }
+        .tes-tp-progress-track { background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden; }
+        .tes-tp-progress-fill { background: #0d9488; height: 100%; border-radius: 3px; }
+
+        /* Section Headers */
+        .tes-teacher-pdf-section-header {
+            margin: 20px 0 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #0284c7;
+            padding-bottom: 6px;
+        }
+        .tes-teacher-pdf-section-header.is-implicit { border-bottom-color: #7c3aed; }
+        .tes-teacher-pdf-section-header h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            text-transform: uppercase;
+            letter-spacing: 0.45px;
+        }
+        .tes-tp-sec-badge {
+            background: #e0f2fe;
+            color: #0284c7;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .tes-teacher-pdf-section-header.is-implicit .tes-tp-sec-badge {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        /* Modern 2-Column Question Grid */
+        .tes-tp-questions-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+        @media (max-width: 820px) {
+            .tes-tp-questions-grid { grid-template-columns: 1fr; }
+        }
+        .tes-teacher-question-container {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 11px;
+            padding: 13px 14px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+        .tes-teacher-question-container:hover {
+            border-color: #bae6fd;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.07);
+        }
+        .tes-tp-q-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .tes-tp-q-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+        .tes-tp-q-num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-size: 11px;
+            font-weight: 800;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .tes-tp-q-title {
+            font-size: 12.8px;
+            font-weight: 700;
+            color: #0f172a;
+            line-height: 1.32;
+        }
+        .tes-tp-q-sub {
+            font-size: 10.5px;
+            color: #64748b;
+            font-style: italic;
+            margin-top: 2px;
+            line-height: 1.25;
+        }
+        .tes-tp-q-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .tes-tp-q-body {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .tes-teacher-table-wrapper {
+            flex: 1;
+            min-width: 0;
+        }
+        .tes-tp-opt-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11.2px;
+        }
+        .tes-tp-opt-table thead th {
+            padding: 4px 5px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            color: #475569;
+            font-weight: 700;
+            font-size: 10px;
+            text-transform: uppercase;
+            text-align: left;
+        }
+        .tes-tp-opt-table tbody td {
+            padding: 4px 5px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+        }
+        .tes-tp-opt-table tbody tr:last-child td { border-bottom: none; }
+        .tes-tp-opt-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 118px; }
+        .tes-tp-opt-dot {
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            margin-right: 4px;
+            vertical-align: middle;
+        }
+        .tes-tp-opt-count { text-align: center; font-weight: 700; color: #0f172a; }
+        .tes-tp-bar-row { display: flex; align-items: center; gap: 5px; }
+        .tes-tp-bar-track { flex: 1; background: #f1f5f9; height: 5px; border-radius: 3px; overflow: hidden; min-width: 34px; }
+        .tes-tp-bar-fill { height: 100%; border-radius: 3px; }
+        .tes-tp-bar-pct { font-size: 10px; color: #64748b; font-weight: 600; min-width: 30px; text-align: right; }
+
+        .tes-teacher-chart-wrapper {
+            width: 105px;
+            height: 105px;
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        /* STRICT 2-PAGE COMPACT PDF MODE (Zero CSS zoom, crisp font spacing) */
+        .tes-pdf-2page-mode,
+        .tes-pdf-2page-mode * {
+            font-family: Arial, Helvetica, sans-serif !important;
+            letter-spacing: 0 !important;
+            word-spacing: normal !important;
+            box-sizing: border-box !important;
+        }
+        .tes-pdf-2page-mode {
+            background: #ffffff !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-summary-card {
+            padding: 12px 14px !important;
+            margin: 0 0 10px 0 !important;
+            box-shadow: none !important;
+            border-radius: 8px !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-brand-header {
+            margin-bottom: 10px !important;
+            padding-bottom: 8px !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-brand-pill {
+            font-size: 13px !important;
+            padding: 5px 14px !important;
+            line-height: 1.3 !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-brand-sub { font-size: 10.5px !important; line-height: 1.3 !important; }
+        .tes-pdf-2page-mode .tes-tp-report-title { font-size: 16px !important; line-height: 1.3 !important; margin: 4px 0 2px !important; }
+        .tes-pdf-2page-mode .tes-tp-report-date { font-size: 11px !important; line-height: 1.3 !important; }
+        .tes-pdf-2page-mode .tes-tp-kpi-grid {
+            display: grid !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            gap: 9px !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-kpi-box { padding: 9px 11px !important; }
+        .tes-pdf-2page-mode .tes-tp-kpi-label { font-size: 9.5px !important; margin-bottom: 4px !important; }
+        .tes-pdf-2page-mode .tes-tp-kpi-big { font-size: 22px !important; line-height: 1.2 !important; }
+        .tes-pdf-2page-mode .tes-tp-kpi-big span { font-size: 12px !important; }
+        .tes-pdf-2page-mode .tes-tp-rating-pill { font-size: 10.5px !important; padding: 2px 9px !important; }
+        .tes-pdf-2page-mode .tes-tp-teacher-name { font-size: 13px !important; line-height: 1.3 !important; margin-bottom: 3px !important; }
+        .tes-pdf-2page-mode .tes-tp-teacher-meta { font-size: 10.5px !important; line-height: 1.4 !important; }
+        .tes-pdf-2page-mode .tes-tp-resp-num { font-size: 16px !important; line-height: 1.2 !important; }
+        .tes-pdf-2page-mode .tes-tp-resp-num span { font-size: 11px !important; }
+
+        .tes-pdf-2page-mode .tes-teacher-pdf-section-header {
+            margin: 10px 0 8px !important;
+            padding-bottom: 4px !important;
+        }
+        .tes-pdf-2page-mode .tes-teacher-pdf-section-header h2 { font-size: 13px !important; line-height: 1.25 !important; }
+        .tes-pdf-2page-mode .tes-tp-sec-badge { font-size: 10px !important; padding: 2px 8px !important; }
+        .tes-pdf-2page-mode .tes-tp-questions-grid {
+            display: grid !important;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            gap: 8px !important;
+            margin-bottom: 8px !important;
+        }
+        .tes-pdf-2page-mode .tes-teacher-question-container {
+            padding: 9px 10px !important;
+            box-shadow: none !important;
+            border-radius: 7px !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-q-header {
+            margin-bottom: 6px !important;
+            padding-bottom: 5px !important;
+            gap: 6px !important;
+        }
+        .tes-pdf-2page-mode .tes-tp-q-num { width: 19px !important; height: 19px !important; font-size: 10px !important; line-height: 19px !important; }
+        .tes-pdf-2page-mode .tes-tp-q-title { font-size: 11px !important; line-height: 1.32 !important; font-weight: 700 !important; }
+        .tes-pdf-2page-mode .tes-tp-q-sub { display: none !important; }
+        .tes-pdf-2page-mode .tes-tp-q-badge { font-size: 10px !important; padding: 2px 7px !important; line-height: 1.3 !important; }
+        .tes-pdf-2page-mode .tes-tp-opt-table { font-size: 10px !important; line-height: 1.3 !important; }
+        .tes-pdf-2page-mode .tes-tp-opt-table thead th,
+        .tes-pdf-2page-mode .tes-tp-opt-table tbody td { padding: 3px 4px !important; }
+        .tes-pdf-2page-mode .tes-tp-opt-name { max-width: 110px !important; }
+        .tes-pdf-2page-mode .tes-tp-bar-pct { font-size: 9.5px !important; min-width: 28px !important; }
+        .tes-pdf-2page-mode .tes-teacher-chart-wrapper {
+            width: 86px !important;
+            height: 86px !important;
+        }
+
         .tes-teacher-suggestion-item {
             padding: 10px 14px;
             cursor: pointer;
