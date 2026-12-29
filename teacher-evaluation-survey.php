@@ -68,6 +68,9 @@ add_action('wp_ajax_tes_add_question', 'tes_add_question');
 // AJAX: Import Students
 add_action('wp_ajax_tes_import_students', 'tes_import_students');
 
+// AJAX: Shift Student(s) Between Phases
+add_action('wp_ajax_tes_shift_student_phase', 'tes_shift_student_phase');
+
 // AJAX: Import Teachers
 add_action('wp_ajax_tes_import_teachers', 'tes_import_teachers');
 
@@ -784,6 +787,65 @@ function tes_import_students() {
         $message .= " Skipped $skipped_missing_email rows because they did not include a valid email address.";
     }
     wp_send_json_success($message);
+}
+
+/**
+ * AJAX Handler: Shift one or more students to another Phase
+ */
+function tes_shift_student_phase() {
+    if (!current_user_can('manage_options')) {
+        wp_send_json_error('Unauthorized request.');
+    }
+
+    if (!isset($_POST['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['nonce'])), 'tes_shift_student_phase')) {
+        wp_send_json_error('Security check failed. Please reload the page and try again.');
+    }
+
+    $target_phase = isset($_POST['target_phase']) ? sanitize_text_field(wp_unslash($_POST['target_phase'])) : '';
+    if (empty($target_phase)) {
+        wp_send_json_error('Please select a target phase.');
+    }
+
+    $raw_ids = [];
+    if (!empty($_POST['student_ids']) && is_array($_POST['student_ids'])) {
+        $raw_ids = $_POST['student_ids'];
+    } elseif (!empty($_POST['student_id'])) {
+        $raw_ids = [$_POST['student_id']];
+    }
+
+    $ids = array_values(array_filter(array_map('intval', $raw_ids), function($id) {
+        return $id > 0;
+    }));
+
+    if (empty($ids)) {
+        wp_send_json_error('No valid students selected.');
+    }
+
+    global $wpdb;
+    $students_table = $wpdb->prefix . 'tes_students';
+    $placeholders = implode(',', array_fill(0, count($ids), '%d'));
+    $query_args = array_merge([$target_phase], $ids);
+
+    $updated = $wpdb->query(
+        $wpdb->prepare(
+            "UPDATE $students_table SET phase = %s WHERE id IN ($placeholders)",
+            ...$query_args
+        )
+    );
+
+    if ($updated === false) {
+        wp_send_json_error('Database error: ' . $wpdb->last_error);
+    }
+
+    $count = count($ids);
+    wp_send_json_success([
+        'message'      => $count === 1
+            ? "Student shifted to $target_phase successfully."
+            : "$count students shifted to $target_phase successfully.",
+        'student_ids'  => $ids,
+        'target_phase' => $target_phase,
+        'count'        => $count,
+    ]);
 }
 
 function tes_import_teachers() {
